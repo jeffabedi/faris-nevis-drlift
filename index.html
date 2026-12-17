@@ -174,7 +174,7 @@
     </svg>
     <div>
       <h1>فارسی‌نویس دکتر لیفت</h1>
-      <p>متن فارسی را برعکس کن تا در کپ‌کات درست دیده شود</p>
+      <p>متن فارسی را برعکس و چسبیده کن تا در کپ‌کات درست دیده شود</p>
     </div>
   </header>
 
@@ -202,6 +202,10 @@
 
   <div class="opts">
     <label>
+      <input type="checkbox" id="shapeJoin" checked>
+      <span>حروف به هم بچسبند <small>(لازم برای کپ‌کات)</small></span>
+    </label>
+    <label>
       <input type="checkbox" id="keepLatin" checked>
       <span>کلمات انگلیسی و اعداد سالم بمانند <small>(مثل Dr. Lift یا ۱۴۰۴)</small></span>
     </label>
@@ -212,10 +216,11 @@
   </div>
 
   <section class="hints">
-    <h2>سه نکتهٔ کوتاه</h2>
+    <h2>چند نکتهٔ کوتاه</h2>
     <ul>
       <li>در کپ‌کات متن را <b>Paste</b> کن و دیگر داخلش تایپ نکن؛ تایپ دوباره متن را به هم می‌ریزد.</li>
-      <li>اگر حروف در کپ‌کات <b>جدا از هم</b> دیده شدند، مشکل فقط ترتیب نیست و برعکس‌کردن فایده ندارد؛ آن متن را به‌صورت تصویر یا استیکر شفاف بساز و روی ویدیو بگذار.</li>
+      <li>کادر بالا باید مثل متن عادی فارسی و <b>چسبیده</b> دیده شود؛ همان‌طور در کپ‌کات هم دیده می‌شود. اگر در کپ‌کات باز هم جدا بود یا مربع نشان داد، فونت وزیرمتن را بردار و یک بار با فونت پیش‌فرض کپ‌کات امتحان کن؛ اگر درست شد، مشکل از آن فایل فونت است.</li>
+      <li>تیک «حروف به هم بچسبند» برای کپ‌کات است. اگر متن را در برنامه‌ای می‌چسبانی که خودش فارسی را درست نشان می‌دهد (مثل اینستاگرام یا کپشن)، این تیک را بردار تا فقط برعکس شود.</li>
       <li>برای متن‌های ترکیبی فارسی و انگلیسی، بعد از چسباندن یک بار پیش‌نمایش را نگاه کن؛ اگر جای انگلیسی به‌هم ریخت، تیک «حفظ کلمات انگلیسی» را بردار.</li>
     </ul>
   </section>
@@ -228,6 +233,7 @@
   var copyBtn = document.getElementById('copy');
   var keepLatin = document.getElementById('keepLatin');
   var mirrorPunct = document.getElementById('mirrorPunct');
+  var shapeJoin = document.getElementById('shapeJoin');
   var flip = document.getElementById('flip');
   var state = document.getElementById('state');
 
@@ -252,6 +258,103 @@
       return arr;
     }
     return Array.from(s);
+  }
+
+  // شکل‌های نمایشی یونیکد (Presentation Forms): [تنها، پایانی، آغازی، میانی]
+  var FORMS = {
+    "ء": ["\uFE80"],
+    "آ": ["\uFE81","\uFE82"],
+    "أ": ["\uFE83","\uFE84"],
+    "ؤ": ["\uFE85","\uFE86"],
+    "إ": ["\uFE87","\uFE88"],
+    "ئ": ["\uFE89","\uFE8A","\uFE8B","\uFE8C"],
+    "ا": ["\uFE8D","\uFE8E"],
+    "ب": ["\uFE8F","\uFE90","\uFE91","\uFE92"],
+    "ة": ["\uFE93","\uFE94"],
+    "ت": ["\uFE95","\uFE96","\uFE97","\uFE98"],
+    "ث": ["\uFE99","\uFE9A","\uFE9B","\uFE9C"],
+    "ج": ["\uFE9D","\uFE9E","\uFE9F","\uFEA0"],
+    "ح": ["\uFEA1","\uFEA2","\uFEA3","\uFEA4"],
+    "خ": ["\uFEA5","\uFEA6","\uFEA7","\uFEA8"],
+    "د": ["\uFEA9","\uFEAA"],
+    "ذ": ["\uFEAB","\uFEAC"],
+    "ر": ["\uFEAD","\uFEAE"],
+    "ز": ["\uFEAF","\uFEB0"],
+    "س": ["\uFEB1","\uFEB2","\uFEB3","\uFEB4"],
+    "ش": ["\uFEB5","\uFEB6","\uFEB7","\uFEB8"],
+    "ص": ["\uFEB9","\uFEBA","\uFEBB","\uFEBC"],
+    "ض": ["\uFEBD","\uFEBE","\uFEBF","\uFEC0"],
+    "ط": ["\uFEC1","\uFEC2","\uFEC3","\uFEC4"],
+    "ظ": ["\uFEC5","\uFEC6","\uFEC7","\uFEC8"],
+    "ع": ["\uFEC9","\uFECA","\uFECB","\uFECC"],
+    "غ": ["\uFECD","\uFECE","\uFECF","\uFED0"],
+    "ف": ["\uFED1","\uFED2","\uFED3","\uFED4"],
+    "ق": ["\uFED5","\uFED6","\uFED7","\uFED8"],
+    "ك": ["\uFED9","\uFEDA","\uFEDB","\uFEDC"],
+    "ل": ["\uFEDD","\uFEDE","\uFEDF","\uFEE0"],
+    "م": ["\uFEE1","\uFEE2","\uFEE3","\uFEE4"],
+    "ن": ["\uFEE5","\uFEE6","\uFEE7","\uFEE8"],
+    "ه": ["\uFEE9","\uFEEA","\uFEEB","\uFEEC"],
+    "و": ["\uFEED","\uFEEE"],
+    "ى": ["\uFEEF","\uFEF0"],
+    "ي": ["\uFEF1","\uFEF2","\uFEF3","\uFEF4"],
+    "پ": ["\uFB56","\uFB57","\uFB58","\uFB59"],
+    "چ": ["\uFB7A","\uFB7B","\uFB7C","\uFB7D"],
+    "ژ": ["\uFB8A","\uFB8B"],
+    "ک": ["\uFB8E","\uFB8F","\uFB90","\uFB91"],
+    "گ": ["\uFB92","\uFB93","\uFB94","\uFB95"],
+    "ۀ": ["\uFBA4","\uFBA5"],
+    "ی": ["\uFBFC","\uFBFD","\uFBFE","\uFBFF"]
+  };
+
+  function splitClusters(text) {
+    var gs = toGraphemes(text);
+    var out = [];
+    for (var i = 0; i < gs.length; i++) {
+      var g = gs[i];
+      if (g.indexOf('\u200C') !== -1 || g.indexOf('\u200D') !== -1) {
+        var parts = g.split(/([\u200C\u200D])/);
+        for (var j = 0; j < parts.length; j++) if (parts[j]) out.push(parts[j]);
+      } else out.push(g);
+    }
+    return out;
+  }
+
+  function joinType(tok) {
+    if (!tok) return '';
+    var base = String.fromCodePoint(tok.codePointAt(0));
+    if (base === '\u0640') return 'D';          // کشیدگی
+    var f = FORMS[base];
+    if (!f) return '';
+    return f.length === 4 ? 'D' : (f.length === 2 ? 'R' : 'I');
+  }
+
+  // هر حرف را به شکل متصلِ متناسب با همسایه‌هایش تبدیل می‌کند
+  function shapeTokens(tokens) {
+    return tokens.map(function (tok, idx) {
+      var base = String.fromCodePoint(tok.codePointAt(0));
+      if (base === '\u0640') return tok;
+      var f = FORMS[base];
+      if (!f) return tok;
+      var marks = tok.slice(base.length);
+      var type = f.length === 4 ? 'D' : (f.length === 2 ? 'R' : 'I');
+      var prevType = idx > 0 ? joinType(tokens[idx - 1]) : '';
+      var nextType = idx < tokens.length - 1 ? joinType(tokens[idx + 1]) : '';
+      var prevJoins = prevType === 'D';
+      var nextJoins = (nextType === 'D' || nextType === 'R');
+      var shaped;
+      if (type === 'D') {
+        if (prevJoins && nextJoins) shaped = f[3];
+        else if (prevJoins) shaped = f[1];
+        else if (nextJoins) shaped = f[2];
+        else shaped = f[0];
+      } else if (type === 'R') {
+        shaped = prevJoins ? f[1] : f[0];
+      } else {
+        shaped = f[0];
+      }
+      return shaped + marks;
+    });
   }
 
   function tokenize(gs, smart) {
@@ -285,10 +388,12 @@
     return tokens;
   }
 
-  function reverseText(text, smart, punct) {
+  function reverseText(text, smart, punct, join) {
     if (!text) return '';
-    var gs = toGraphemes(text);
-    var tokens = tokenize(gs, smart).reverse();
+    var gs = splitClusters(text);
+    var tokens = tokenize(gs, smart);
+    if (join) tokens = shapeTokens(tokens);
+    tokens = tokens.reverse();
     if (punct) {
       tokens = tokens.map(function (t) {
         return (t.length === 1 && MIRROR[t]) ? MIRROR[t] : t;
@@ -302,7 +407,7 @@
   var flipTimer = null;
 
   function update() {
-    var value = reverseText(src.value, keepLatin.checked, mirrorPunct.checked);
+    var value = reverseText(src.value, keepLatin.checked, mirrorPunct.checked, shapeJoin.checked);
     out.textContent = value;
     copyBtn.disabled = value.length === 0;
     copyBtn.textContent = 'کپی';
@@ -361,6 +466,7 @@
   src.addEventListener('input', update);
   keepLatin.addEventListener('change', update);
   mirrorPunct.addEventListener('change', update);
+  shapeJoin.addEventListener('change', update);
 
   update();
 })();
